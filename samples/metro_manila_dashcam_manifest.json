@@ -1,0 +1,21 @@
+{
+  "policy": "Candidate YouTube footage is tracked as metadata only. Do not download or process until permission or a compatible license is recorded.",
+  "candidates": [
+    {
+      "id": "edsa_dashcam_candidate",
+      "source": "youtube",
+      "url": "",
+      "route_notes": "Metro Manila / EDSA dashcam candidate. Fill in exact URL after license or permission review.",
+      "segment_start": null,
+      "segment_end": null,
+      "license_status": "unknown",
+      "permission_status": "not_requested",
+      "manual_landmarks": [
+        "MRT-3 stations",
+        "major EDSA intersections",
+        "mall and overpass landmarks"
+      ],
+      "processing_allowed": false
+    }
+  ]
+}

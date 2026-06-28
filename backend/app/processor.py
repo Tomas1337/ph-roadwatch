@@ -15,6 +15,7 @@ from .config import (
 from .db import dumps, get_connection
 from .detectors import get_detector
 from .geo import haversine_meters, interpolate_route_point
+from .localization import localize_frames
 from .severity import max_severity
 
 
@@ -98,11 +99,18 @@ def process_upload(upload_id: str) -> dict:
     try:
         frame_paths = extract_frames(Path(upload["video_path"]), FRAMES_DIR / upload_id)
         start, end, location_confidence = route_for_upload(upload)
+        visual_locations = localize_frames(frame_paths, upload)
         detected_count = 0
 
         with get_connection() as conn:
             for index, frame_path in enumerate(frame_paths, start=1):
                 point = interpolate_route_point(start, end, index / (len(frame_paths) + 1))
+                visual_location = visual_locations.get(index)
+                if visual_location:
+                    point = {"lat": visual_location["lat"], "lon": visual_location["lon"]}
+                    frame_location_confidence = visual_location["location_confidence"]
+                else:
+                    frame_location_confidence = location_confidence
                 frame_id = str(uuid.uuid4())
                 conn.execute(
                     """
@@ -119,7 +127,7 @@ def process_upload(upload_id: str) -> dict:
                         str(frame_path),
                         point["lat"],
                         point["lon"],
-                        location_confidence,
+                        frame_location_confidence,
                         utc_now(),
                     ),
                 )
@@ -160,6 +168,7 @@ def process_upload(upload_id: str) -> dict:
                         next_confidence = min(0.99, max(anomaly["confidence"], candidate.confidence) + 0.02)
                         next_observation_count = anomaly["observation_count"] + 1
                         next_upload_count = anomaly["independent_upload_count"] + 1
+                        report_ready = anomaly["review_status"] == "approved" and anomaly.get("privacy_status") == "cleared"
                         conn.execute(
                             """
                             UPDATE anomalies
@@ -174,7 +183,7 @@ def process_upload(upload_id: str) -> dict:
                                 next_observation_count,
                                 next_upload_count,
                                 utc_now(),
-                                1 if next_severity == "critical" or next_upload_count >= 2 else 0,
+                                1 if report_ready else 0,
                                 utc_now(),
                                 anomaly_id,
                             ),
@@ -187,8 +196,8 @@ def process_upload(upload_id: str) -> dict:
                                 id, damage_class, severity, confidence, review_status, city,
                                 road_name, lat, lon, location_confidence, first_seen_at,
                                 last_seen_at, observation_count, independent_upload_count,
-                                report_ready, created_at, updated_at
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                privacy_status, privacy_notes, report_ready, created_at, updated_at
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                             """,
                             (
                                 anomaly_id,
@@ -200,12 +209,14 @@ def process_upload(upload_id: str) -> dict:
                                 upload.get("road_name"),
                                 point["lat"],
                                 point["lon"],
-                                location_confidence,
+                                frame_location_confidence,
                                 utc_now(),
                                 utc_now(),
                                 1,
                                 1,
-                                1 if candidate.severity == "critical" else 0,
+                                "pending",
+                                None,
+                                0,
                                 utc_now(),
                                 utc_now(),
                             ),
@@ -229,7 +240,7 @@ def process_upload(upload_id: str) -> dict:
                             str(evidence_path),
                             point["lat"],
                             point["lon"],
-                            location_confidence,
+                            frame_location_confidence,
                             utc_now(),
                         ),
                     )

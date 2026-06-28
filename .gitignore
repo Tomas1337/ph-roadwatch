@@ -5,6 +5,18 @@ __pycache__/
 node_modules/
 dist/
 .DS_Store
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*credentials*
+*secret*
+HANDOVER.md
+.yarn/install-state.gz
 
 data/*
 !data/.gitkeep

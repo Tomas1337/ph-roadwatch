@@ -1,0 +1,11 @@
+{
+  "name": "ph-roadwatch",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "scripts/run-local-services.sh",
+    "services": "scripts/run-local-services.sh",
+    "services:detached": "ROADWATCH_DETACH=1 scripts/run-local-services.sh",
+    "start": "scripts/run-local-services.sh"
+  }
+}

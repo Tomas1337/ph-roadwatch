@@ -1,0 +1,1 @@
+"""CV localization service package."""

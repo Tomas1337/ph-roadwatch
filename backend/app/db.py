@@ -91,6 +91,8 @@ def init_db(db_path: Path = DB_PATH) -> None:
                 last_seen_at TEXT NOT NULL,
                 observation_count INTEGER NOT NULL,
                 independent_upload_count INTEGER NOT NULL,
+                privacy_status TEXT NOT NULL DEFAULT 'pending',
+                privacy_notes TEXT,
                 report_ready INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
@@ -130,3 +132,11 @@ def init_db(db_path: Path = DB_PATH) -> None:
             );
             """
         )
+        columns = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(anomalies)").fetchall()
+        }
+        if "privacy_status" not in columns:
+            conn.execute("ALTER TABLE anomalies ADD COLUMN privacy_status TEXT NOT NULL DEFAULT 'pending'")
+        if "privacy_notes" not in columns:
+            conn.execute("ALTER TABLE anomalies ADD COLUMN privacy_notes TEXT")
